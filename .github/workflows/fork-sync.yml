@@ -1,0 +1,59 @@
+name: fork-sync
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      # GITHUB_TOKEN cannot push merges that touch .github/workflows (most upstream days do), and PRs
+      # it opens do not trigger fork-ci, so a PAT is required rather than a fallback.
+      - name: Require FORK_SYNC_TOKEN
+        env:
+          FORK_SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+        run: |
+          if [[ -z "$FORK_SYNC_TOKEN" ]]; then
+            echo "::error title=FORK_SYNC_TOKEN missing::add a PAT as the FORK_SYNC_TOKEN repo secret (classic: repo + workflow scopes; fine-grained: contents, pull requests and workflows write)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.FORK_SYNC_TOKEN }}
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/pingdotgg/t3code.git
+          git remote set-url --push upstream DISABLE
+
+      - name: Sync
+        id: sync
+        run: bash fork/scripts/sync.sh --push
+        env:
+          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+
+      - name: Summary
+        if: always()
+        run: |
+          if [[ "${{ steps.sync.outcome }}" == failure ]] && grep -q "merge conflicts" fork/out/summary.md 2> /dev/null; then
+            echo "::error title=Upstream merge conflicts::see the run summary for the conflicted files"
+          fi
+          cat fork/out/summary.md >> "$GITHUB_STEP_SUMMARY" 2> /dev/null || echo "sync failed before writing a summary" >> "$GITHUB_STEP_SUMMARY"

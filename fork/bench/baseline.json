@@ -1,0 +1,489 @@
+{
+  "machine": {
+    "os": "Windows 10.0.26300",
+    "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
+    "logicalCpus": 32,
+    "ramGiB": 31
+  },
+  "date": "2026-11-22T21:43:33.282Z",
+  "app_version": "0.1.12-nightly.20261121.5064",
+  "server_commit": "69720261214c047e583b494675ea9624bbe3a00a",
+  "node_versions": {
+    "stock": "24.20.0",
+    "electronAsNode": "24.22.1 (electron 44.10.1)"
+  },
+  "results": {
+    "m1": {
+      "runner": "stock node, server TS imported directly (native type stripping)",
+      "scope": "listTranscriptFiles + readTranscriptRecords with claude/codex formats, concurrency 4; no UsageService dedupe, aggregation or cache",
+      "copy": {
+        "sourceFiles": 3218,
+        "sourceGiB": 3.3642495702952147,
+        "copiedFiles": 3218,
+        "copiedGiB": 3.3642495702952147,
+        "subset": false
+      },
+      "counts": {
+        "claude": {
+          "files": 2637,
+          "MiB": 3094.2583951950073,
+          "records": 134213,
+          "failed": 0
+        },
+        "codex": {
+          "files": 581,
+          "MiB": 350.7331647872925,
+          "records": 17955,
+          "failed": 0
+        }
+      },
+      "wallS": {
+        "runs": [
+          7.43,
+          5.71,
+          6.55
+        ],
+        "median": 6.55,
+        "spreadPct": 26.3
+      },
+      "cpuS": {
+        "runs": [
+          14.69,
+          12.56,
+          12.75
+        ],
+        "median": 12.75,
+        "spreadPct": 16.7
+      },
+      "peakRssMB": {
+        "runs": [
+          320.23,
+          346.13,
+          346.38
+        ],
+        "median": 346.13,
+        "spreadPct": 7.6
+      },
+      "loopP99Ms": {
+        "runs": [
+          14.43,
+          12.46,
+          12.27
+        ],
+        "median": 12.46,
+        "spreadPct": 17.4
+      },
+      "loopMaxMs": {
+        "runs": [
+          25.3,
+          20.32,
+          15.45
+        ],
+        "median": 20.32,
+        "spreadPct": 48.5
+      }
+    },
+    "m2": {
+      "runner": "stock node, server TS imported directly (native type stripping)",
+      "scope": "createTranscriptJsonReader + selector + TranscriptRecord decode per line on the N largest .jsonl transcripts, sequential; no thread building or DB writes",
+      "files": [
+        {
+          "source": "claude",
+          "MiB": 172.8885612487793,
+          "records": 11546,
+          "decoded": 11546,
+          "reservedMiB": 29.29909324645996,
+          "maxRecordMiB": 0.4642143249511719,
+          "overRecordCap": false,
+          "overHistoryCapIfAllRetained": false
+        },
+        {
+          "source": "codex",
+          "MiB": 131.78372478485107,
+          "records": 12517,
+          "decoded": 12517,
+          "reservedMiB": 31.238096237182617,
+          "maxRecordMiB": 0.22728729248046875,
+          "overRecordCap": false,
+          "overHistoryCapIfAllRetained": false
+        },
+        {
+          "source": "claude",
+          "MiB": 95.22265434265137,
+          "records": 2018,
+          "decoded": 2018,
+          "reservedMiB": 5.373256683349609,
+          "maxRecordMiB": 0.2558479309082031,
+          "overRecordCap": false,
+          "overHistoryCapIfAllRetained": false
+        },
+        {
+          "source": "claude",
+          "MiB": 63.62531280517578,
+          "records": 5657,
+          "decoded": 5657,
+          "reservedMiB": 15.25269889831543,
+          "maxRecordMiB": 0.3386192321777344,
+          "overRecordCap": false,
+          "overHistoryCapIfAllRetained": false
+        },
+        {
+          "source": "claude",
+          "MiB": 41.47154712677002,
+          "records": 18062,
+          "decoded": 18062,
+          "reservedMiB": 46.68081092834473,
+          "maxRecordMiB": 0.35524559020996094,
+          "overRecordCap": false,
+          "overHistoryCapIfAllRetained": true
+        }
+      ],
+      "wallS": {
+        "runs": [
+          2.21,
+          2.19,
+          2.27
+        ],
+        "median": 2.21,
+        "spreadPct": 3.4
+      },
+      "cpuS": {
+        "runs": [
+          3.16,
+          2.95,
+          3.19
+        ],
+        "median": 3.16,
+        "spreadPct": 7.4
+      },
+      "peakRssMB": {
+        "runs": [
+          248.63,
+          249.15,
+          246.53
+        ],
+        "median": 248.63,
+        "spreadPct": 1.1
+      },
+      "loopP99Ms": {
+        "runs": [
+          10.62,
+          11.08,
+          10.69
+        ],
+        "median": 10.69,
+        "spreadPct": 4.3
+      },
+      "loopMaxMs": {
+        "runs": [
+          11.49,
+          13.03,
+          11.32
+        ],
+        "median": 11.49,
+        "spreadPct": 14.8
+      },
+      "perFileWallS": [
+        {
+          "runs": [
+            0.68,
+            0.68,
+            0.7
+          ],
+          "median": 0.68,
+          "spreadPct": 3.4
+        },
+        {
+          "runs": [
+            0.55,
+            0.55,
+            0.59
+          ],
+          "median": 0.55,
+          "spreadPct": 7.6
+        },
+        {
+          "runs": [
+            0.27,
+            0.26,
+            0.28
+          ],
+          "median": 0.27,
+          "spreadPct": 5.9
+        },
+        {
+          "runs": [
+            0.27,
+            0.27,
+            0.27
+          ],
+          "median": 0.27,
+          "spreadPct": 1.8
+        },
+        {
+          "runs": [
+            0.44,
+            0.43,
+            0.43
+          ],
+          "median": 0.43,
+          "spreadPct": 3.2
+        }
+      ]
+    },
+    "server_idle": {
+      "stock-node": {
+        "node": "24.20.0 pc=0",
+        "idleSec": 20,
+        "coldListenS": 2.2226122,
+        "listenS": {
+          "runs": [
+            1.13,
+            1.12,
+            1.22
+          ],
+          "median": 1.13,
+          "spreadPct": 9.6
+        },
+        "rssMB": {
+          "runs": [
+            313.7,
+            313.68,
+            313.49
+          ],
+          "median": 313.68,
+          "spreadPct": 0.1
+        },
+        "heapUsedMB": {
+          "runs": [
+            104.22,
+            104.26,
+            104.28
+          ],
+          "median": 104.26,
+          "spreadPct": 0.1
+        },
+        "privMB": {
+          "runs": [
+            353.96,
+            355.16,
+            354.47
+          ],
+          "median": 354.47,
+          "spreadPct": 0.3
+        },
+        "cpuS": {
+          "runs": [
+            3.3,
+            2.78,
+            4
+          ],
+          "median": 3.3,
+          "spreadPct": 37
+        }
+      },
+      "electron-as-node": {
+        "node": "24.22.1 pc=1",
+        "idleSec": 20,
+        "coldListenS": 1.5332079999999988,
+        "listenS": {
+          "runs": [
+            1,
+            0.97,
+            0.98
+          ],
+          "median": 0.98,
+          "spreadPct": 3.5
+        },
+        "rssMB": {
+          "runs": [
+            400.3,
+            400.2,
+            397.8
+          ],
+          "median": 400.2,
+          "spreadPct": 0.6
+        },
+        "heapUsedMB": {
+          "runs": [
+            93.7,
+            93.1,
+            94.1
+          ],
+          "median": 93.7,
+          "spreadPct": 1.1
+        },
+        "privMB": {
+          "runs": [
+            372.96,
+            372.68,
+            370.65
+          ],
+          "median": 372.68,
+          "spreadPct": 0.6
+        },
+        "cpuS": {
+          "runs": [
+            2.27,
+            2.14,
+            2.17
+          ],
+          "median": 2.17,
+          "spreadPct": 5.8
+        }
+      }
+    },
+    "tree": {
+      "appUptimeH": 7.1,
+      "samples": 3,
+      "intervalSec": 10,
+      "windowSec": 20.6,
+      "buckets": {
+        "chromium": {
+          "processes": 4,
+          "privMB": {
+            "runs": [
+              834.9,
+              815.6,
+              864.3
+            ],
+            "median": 834.9,
+            "spreadPct": 5.8
+          },
+          "wsMB": {
+            "runs": [
+              795.6,
+              798.4,
+              815.4
+            ],
+            "median": 798.4,
+            "spreadPct": 2.5
+          },
+          "cpuDeltaS": 3.63
+        },
+        "electron-main": {
+          "processes": 1,
+          "privMB": {
+            "runs": [
+              151.8,
+              153.1,
+              152.6
+            ],
+            "median": 152.6,
+            "spreadPct": 0.9
+          },
+          "wsMB": {
+            "runs": [
+              180.8,
+              181.8,
+              181.6
+            ],
+            "median": 181.6,
+            "spreadPct": 0.6
+          },
+          "cpuDeltaS": 0.2
+        },
+        "node-server": {
+          "processes": 1,
+          "privMB": {
+            "runs": [
+              483.6,
+              475.4,
+              491.1
+            ],
+            "median": 483.6,
+            "spreadPct": 3.2
+          },
+          "wsMB": {
+            "runs": [
+              357.7,
+              349.3,
+              368.6
+            ],
+            "median": 357.7,
+            "spreadPct": 5.4
+          },
+          "cpuDeltaS": 1.95
+        },
+        "snapshot-workers": {
+          "processes": 3,
+          "privMB": {
+            "runs": [
+              83.1,
+              83.4,
+              83.4
+            ],
+            "median": 83.4,
+            "spreadPct": 0.4
+          },
+          "wsMB": {
+            "runs": [
+              162.2,
+              162.3,
+              162.4
+            ],
+            "median": 162.3,
+            "spreadPct": 0.1
+          },
+          "cpuDeltaS": 0.02
+        },
+        "native-helpers": {
+          "processes": 1,
+          "privMB": {
+            "runs": [
+              3.1,
+              3.1,
+              3.1
+            ],
+            "median": 3.1,
+            "spreadPct": 0
+          },
+          "wsMB": {
+            "runs": [
+              9.6,
+              9.6,
+              9.6
+            ],
+            "median": 9.6,
+            "spreadPct": 0
+          },
+          "cpuDeltaS": 0
+        },
+        "total-app": {
+          "processes": 10,
+          "privMB": {
+            "runs": [
+              1556.5,
+              1530.6,
+              1594.5
+            ],
+            "median": 1556.5,
+            "spreadPct": 4.1
+          },
+          "wsMB": {
+            "runs": [
+              1505.9,
+              1501.4,
+              1537.6
+            ],
+            "median": 1505.9,
+            "spreadPct": 2.4
+          },
+          "cpuDeltaS": 5.8
+        }
+      },
+      "excludedAgentSubtree": {
+        "processes": 45,
+        "privMB": {
+          "runs": [
+            3760.6,
+            3771.4,
+            3705.1
+          ],
+          "median": 3760.6,
+          "spreadPct": 1.8
+        }
+      }
+    }
+  }
+}

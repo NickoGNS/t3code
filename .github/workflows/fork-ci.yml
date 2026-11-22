@@ -1,0 +1,79 @@
+name: fork-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Nothing here is Windows-specific yet, and private-repo Windows minutes bill at 2x.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: Bridge contract
+        run: |
+          node --test fork/scripts/bridge-contract.test.mjs
+          # Sync PRs are where upstream bridge changes show up, so drift warns instead of failing.
+          code=0
+          node fork/scripts/bridge-contract.mjs --check > contract.txt || code=$?
+          cat contract.txt
+          if (( code == 1 )); then
+            echo "::warning title=Bridge contract changed::$(tr '\n' ' ' < contract.txt)"
+          elif (( code != 0 )); then
+            exit "$code"
+          fi
+
+      - name: Rust crates
+        run: |
+          shopt -s nullglob
+          manifests=(rust/*/Cargo.toml)
+          if (( ${#manifests[@]} == 0 )); then echo "no crates under rust/"; exit 0; fi
+          for m in "${manifests[@]}"; do
+            echo "::group::$m"
+            cargo fmt --manifest-path "$m" --check
+            cargo clippy --manifest-path "$m" --all-targets -- -D warnings
+            cargo test --manifest-path "$m"
+            echo "::endgroup::"
+          done
+
+      - name: Cache rust-anything
+        if: hashFiles('rust/*/Cargo.toml') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/rust-anything
+          key: rust-anything-3.3.0-${{ runner.os }}
+
+      - name: Port map
+        if: hashFiles('rust/*/Cargo.toml') != ''
+        run: |
+          command -v rust-anything || cargo install --locked rust-anything --version 3.3.0
+          rust-anything map . --check
+
+  disable-upstream-workflows:
+    # Upstream workflows added by a merged sync PR become active on main; switch them off again.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: bash fork/scripts/disable-upstream-workflows.sh --apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
