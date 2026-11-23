@@ -1,0 +1,3 @@
+[data-split-pane] > [data-slot="sidebar-inset"] {
+  height: 100%;
+}
