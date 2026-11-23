@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
+import { DraftId } from "../../composerDraftStore";
 import {
   dropThreadContext,
   endThreadContextDrag,
@@ -26,7 +27,14 @@ function setup() {
   ]);
   useSplitViewStore.setState({ layout });
   const [paneA, paneB] = leavesInCreationOrder(layout.root);
-  return { layout, paneA: paneA!.id, paneB: paneB!.id };
+  // The store persists to the origin's localStorage, which later browser test files share.
+  const reset: Disposable = {
+    [Symbol.dispose]: () => {
+      useSplitViewStore.setState({ layout: null });
+      useSplitViewStore.persist.clearStorage();
+    },
+  };
+  return { layout, paneA: paneA!.id, paneB: paneB!.id, reset };
 }
 
 async function renderPanes(paneA: number, paneB: number) {
@@ -68,7 +76,8 @@ async function wideViewport(): Promise<AsyncDisposable> {
 describe("SplitDropOverlay", () => {
   it("hands a drop over a composer to that composer", async () => {
     await using _viewport = await wideViewport();
-    const { layout, paneA, paneB } = setup();
+    const { layout, paneA, paneB, reset } = setup();
+    using _reset = reset;
     const { screen, onComposerDrop } = await renderPanes(paneA, paneB);
     await using _screen = screen;
     const composer = screen.container.querySelector("form")!;
@@ -86,7 +95,8 @@ describe("SplitDropOverlay", () => {
 
   it("splits a pane on an edge drop and opens the thread there", async () => {
     await using _viewport = await wideViewport();
-    const { paneA, paneB } = setup();
+    const { paneA, paneB, reset } = setup();
+    using _reset = reset;
     const { screen, navigate, onComposerDrop } = await renderPanes(paneA, paneB);
     await using _screen = screen;
     await act(() => moveThreadContextDrag({ x: 1250, y: 300 }, label));
@@ -103,9 +113,36 @@ describe("SplitDropOverlay", () => {
     expect(onComposerDrop).not.toHaveBeenCalled();
   });
 
+  it("opens an unsent draft in a split pane and keeps it out of composers", async () => {
+    await using _viewport = await wideViewport();
+    const { paneA, paneB, reset } = setup();
+    using _reset = reset;
+    const { screen, navigate, onComposerDrop } = await renderPanes(paneA, paneB);
+    await using _screen = screen;
+    const draft = { ...ref("D"), draftId: DraftId.make("draft-1") };
+    await act(() => moveThreadContextDrag({ x: 900, y: 700 }, label));
+    await act(() => {
+      dropThreadContext({ x: 900, y: 700 }, [draft]);
+      endThreadContextDrag();
+    });
+    expect(onComposerDrop, "a draft has no transcript to attach").not.toHaveBeenCalled();
+    await act(() => moveThreadContextDrag({ x: 1250, y: 300 }, label));
+    await act(() => {
+      dropThreadContext({ x: 1250, y: 300 }, [draft]);
+      endThreadContextDrag();
+    });
+    const layout = useSplitViewStore.getState().layout!;
+    expect(leavesInCreationOrder(layout.root)).toHaveLength(3);
+    expect(focusedTarget(layout)).toEqual({ kind: "draft", draftId: "draft-1" });
+    expect(navigate).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "/draft/$draftId", params: { draftId: "draft-1" } }),
+    );
+  });
+
   it("replaces the pane's thread on a center drop", async () => {
     await using _viewport = await wideViewport();
-    const { paneA, paneB } = setup();
+    const { paneA, paneB, reset } = setup();
+    using _reset = reset;
     const { screen } = await renderPanes(paneA, paneB);
     await using _screen = screen;
     await act(() => moveThreadContextDrag({ x: 300, y: 400 }, label));

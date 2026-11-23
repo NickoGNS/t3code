@@ -1869,7 +1869,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     restoreDragScroll();
     const threads = contextDragThreads();
     const threadRef = parseScopedThreadKey(contextDragKeyRef.current ?? "");
-    const title = (threadRef && readThreadShell(threadRef)?.title.trim()) || gt("Thread");
+    const title =
+      (draftDropRefFromDragId(contextDragKeyRef.current ?? "") !== null && gt("Unsent draft")) ||
+      (threadRef && readThreadShell(threadRef)?.title.trim()) ||
+      gt("Thread");
     moveThreadContextDragGhost(point, { title, count: threads.length });
     return true;
   };

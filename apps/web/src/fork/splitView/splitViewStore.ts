@@ -62,7 +62,7 @@ export function commitLayout(layout: SplitLayout): void {
   useSplitViewStore.setState({ layout });
 }
 
-function navigateTo(router: AnyRouter, target: ThreadRouteTarget, replace: boolean) {
+export function navigateTo(router: AnyRouter, target: ThreadRouteTarget, replace: boolean) {
   void (target.kind === "server"
     ? router.navigate({
         to: "/$environmentId/$threadId",
@@ -85,7 +85,6 @@ function commit(router: AnyRouter, next: SplitLayout, replace: boolean) {
   }
 }
 
-/** The pointer or caret is already where the user wants it, so this never moves DOM focus. */
 export function focusPaneByUser(router: AnyRouter, leafId: LeafId): void {
   const layout = useSplitViewStore.getState().layout;
   if (layout === null) return;
@@ -102,7 +101,6 @@ export function closePane(router: AnyRouter, leafId: LeafId): void {
   if (next.focusedLeafId !== layout.focusedLeafId) requestWorkspaceFocus({ area: "composer" });
 }
 
-/** A side chat shown in a panel stays there; it never opens as a peer pane. */
 export function isOpenAsSideChat(ref: ScopedThreadRef): boolean {
   return scopedThreadKey(rightPanelHostRef(ref)) !== scopedThreadKey(ref);
 }
@@ -126,14 +124,12 @@ export function draftDropRef(draftId: DraftId): DraftDropRef | null {
     : null;
 }
 
-/** The sidebar's drag id of a draft row, as a drop ref; null for any other row. */
 export function draftDropRefFromDragId(dragId: string): DraftDropRef | null {
   return dragId.startsWith(DRAFT_DRAG_PREFIX)
     ? draftDropRef(dragId.slice(DRAFT_DRAG_PREFIX.length) as DraftId)
     : null;
 }
 
-/** A thread or draft drag ended on a pane, or "Open in split" chose one. */
 export function dropOnPane(
   router: AnyRouter,
   leafId: LeafId,
@@ -146,7 +142,6 @@ export function dropOnPane(
     if (isDraftDropRef(ref)) return [{ kind: "draft", draftId: ref.draftId }];
     if (isOpenAsSideChat(ref)) return [];
     const threadRef = scopeThreadRef(ref.environmentId, ref.threadId);
-    // A side chat thread opens as its parent's panel tab, so the parent takes the pane.
     return [
       {
         kind: "server",

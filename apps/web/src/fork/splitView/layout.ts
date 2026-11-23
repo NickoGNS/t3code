@@ -13,7 +13,6 @@ export type LeafId = number & { readonly [leafIdBrand]: true };
 export type SplitId = number & { readonly [splitIdBrand]: true };
 export type TargetKey = string & { readonly [targetKeyBrand]: true };
 
-/** "row" places children side by side, "column" stacks them. */
 export type Axis = "row" | "column";
 export type Side = "left" | "right" | "top" | "bottom";
 
@@ -72,7 +71,6 @@ export interface PxRect {
 }
 
 export interface LeafGeometry extends FracRect {
-  /** The root edges this leaf touches. */
   readonly edges: ReadonlySet<Side>;
 }
 
@@ -82,7 +80,6 @@ export interface DividerGeometry {
   readonly index: number;
   readonly axis: Axis;
   readonly splitRect: FracRect;
-  /** Boundary position and the bounds of the two children it separates, as split fractions. */
   readonly position: number;
   readonly pairStart: number;
   readonly pairEnd: number;
@@ -166,7 +163,6 @@ function mapSplit(node: PaneNode, id: SplitId, map: (split: SplitNode) => SplitN
   return mapChildren(node, (child) => mapSplit(child, id, map));
 }
 
-/** A split left with one child is replaced by that child, which keeps the split's weight. */
 function removeLeaves(node: PaneNode, ids: ReadonlySet<LeafId>): PaneNode | null {
   if (node.kind === "leaf") return ids.has(node.id) ? null : node;
   let changed = false;
@@ -300,10 +296,10 @@ function dropCenter(layout: SplitLayout, pane: LeafNode, target: ThreadRouteTarg
 }
 
 /**
- * The one entry point for drops, "Open in split" and moves. Center: the first target replaces the
- * pane's thread, or focuses the pane that already shows it. Edge: each target opens beside the
- * pane on that side, in order; an already open target moves its pane there (same LeafId, so its
- * ChatView stays mounted). New panes beyond MAX_PANES are dropped; with none left, it's a center drop.
+ * Center: the first target replaces the pane's thread, or focuses the pane showing it. Edge: each
+ * target opens beside the pane on that side; an open target moves its pane there (same LeafId, so
+ * its ChatView stays mounted). Panes beyond MAX_PANES are dropped; with none left, it's a center
+ * drop.
  */
 export function dropTargets(
   layout: SplitLayout,
@@ -411,7 +407,6 @@ export function resizeSplit(
   return root === layout.root ? layout : { ...layout, root };
 }
 
-/** Leaf rects with the root edges each touches, and dividers, in one walk. */
 export function layoutGeometry(root: PaneNode): LayoutGeometry {
   const leaves = new Map<LeafId, LeafGeometry>();
   const dividers: DividerGeometry[] = [];
@@ -483,14 +478,15 @@ export function resolveDropZone(input: {
       ["bottom", 1 - fy],
     ] as const
   ).reduce((best, next) => (next[1] < best[1] ? next : best));
-  const fits =
-    sideAxis(side) === "row"
-      ? pane.width / 2 >= MIN_PANE_PX.width
-      : pane.height / 2 >= MIN_PANE_PX.height;
-  return input.canSplit && distance < EDGE_BAND && fits
+  return input.canSplit && distance < EDGE_BAND && splitFits(pane, side)
     ? { kind: "edge", side }
     : { kind: "center" };
 }
+
+export const splitFits = (pane: PxRect, side: Side): boolean =>
+  sideAxis(side) === "row"
+    ? pane.width / 2 >= MIN_PANE_PX.width
+    : pane.height / 2 >= MIN_PANE_PX.height;
 
 export function preferredSplitSide(pane: PxRect): "right" | "bottom" {
   return pane.width >= pane.height * 1.2 ? "right" : "bottom";
