@@ -54,9 +54,12 @@ export function useOpenThreadFamily(threadRef: ScopedThreadRef | null, missing: 
 export function ThreadRouteView({
   target,
   background = false,
+  standDown = background,
 }: {
   target: ThreadRouteTarget;
   background?: boolean;
+  /** A split pane that is not focused: listeners and redirects stand down, but it stays visible. */
+  standDown?: boolean;
 }) {
   const navigate = useNavigate();
   const draftId = target.kind === "draft" ? target.draftId : null;
@@ -148,11 +151,11 @@ export function ThreadRouteView({
     if (renderState === "missing") {
       const { clearPendingFileDropsForThread } = useSidebarPendingFileDropStore.getState();
       clearPendingFileDropsForThread(target.threadRef);
-      if (environmentHasAnyThreads && !background) {
+      if (environmentHasAnyThreads && !standDown) {
         void navigate({ to: "/", replace: true });
       }
     }
-  }, [background, bootstrapComplete, environmentHasAnyThreads, navigate, renderState, target]);
+  }, [bootstrapComplete, environmentHasAnyThreads, navigate, renderState, standDown, target]);
 
   let view: React.ReactNode = null;
   let redirect: React.ReactNode = null;
@@ -229,10 +232,10 @@ export function ThreadRouteView({
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
-      <BackgroundThreadContext value={background}>
+      <BackgroundThreadContext value={standDown}>
         <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
       </BackgroundThreadContext>
-      {background ? null : redirect}
+      {standDown ? null : redirect}
     </SidebarInset>
   );
 }
