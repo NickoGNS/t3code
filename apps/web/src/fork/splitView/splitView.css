@@ -1,3 +1,50 @@
 [data-split-pane] > [data-slot="sidebar-inset"] {
   height: 100%;
 }
+
+/* While split, each pane is the containing block of ChatView's fixed titlebar controls. */
+[data-split-root][data-split] > [data-split-pane] {
+  contain: layout;
+}
+
+[data-split-root][data-split] > [data-split-pane]:not([data-edge-top]) {
+  --workspace-controls-top: 0px;
+}
+
+[data-split-root][data-split] > [data-split-pane]:not([data-edge-right]) {
+  --workspace-controls-right: 0.75rem;
+  --workspace-native-controls-inset: 0px;
+}
+
+[data-split-root][data-split] > [data-split-pane]:not([data-edge-left]) {
+  --workspace-titlebar-content-left: 0px;
+}
+
+/* `initial`, not `no-drag`: see the Electron note beside `.drag-region` in index.css. */
+[data-split-root][data-split] > [data-split-pane]:not([data-edge-top]) .drag-region {
+  -webkit-app-region: initial;
+}
+
+[data-split-placeholder] {
+  display: none;
+}
+
+[data-split-pane] > main:empty + [data-split-placeholder] {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  animation: split-placeholder-in 200ms ease-out 1s both;
+}
+
+@keyframes split-placeholder-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
