@@ -50,7 +50,7 @@ export function useSplitViewActive(): boolean {
   return useSplitViewStore((state) => state.layout?.root.kind === "split");
 }
 
-export function commitRouteLayout(layout: SplitLayout): void {
+export function commitLayout(layout: SplitLayout): void {
   useSplitViewStore.setState({ layout });
 }
 
