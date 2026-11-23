@@ -1,3 +1,5 @@
+import { useDraggable } from "@dnd-kit/core";
+import { draftDragId } from "../../fork/splitView/splitViewStore";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import type { ContextMenuSource } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -83,6 +85,9 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   ) => void;
 }) {
   const { draftId, onContextMenu, onDiscard, onNavigate } = props;
+  const { listeners: dragListeners, setNodeRef: setDragNodeRef } = useDraggable({
+    id: draftDragId(draftId),
+  });
   const composer = props.composer ?? EMPTY_COMPOSER_PARTS;
   const gt = useGT();
   const resolve = useMessages();
@@ -150,6 +155,8 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   return (
     <li className="list-none py-0.5">
       <div
+        {...dragListeners}
+        ref={setDragNodeRef}
         role="button"
         tabIndex={0}
         data-sidebar-row={`draft:${draftId}`}
