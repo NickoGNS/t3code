@@ -5,7 +5,7 @@ import { msg } from "gt-react";
 
 import { m } from "../../i18n/messages";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { focusedTarget, preferredSplitSide } from "./layout";
+import { focusedTarget, leavesInCreationOrder, preferredSplitSide, targetKey } from "./layout";
 import { dropOnPane, isOpenAsSideChat, useSplitViewStore } from "./splitViewStore";
 
 export const OPEN_IN_SPLIT_MENU_ID = "fork:open-in-split";
@@ -58,5 +58,10 @@ export function openThreadInSplit(router: AnyRouter, threadRef: ScopedThreadRef)
     width: rect.width,
     height: rect.height,
   });
-  dropOnPane(router, layout.focusedLeafId, { kind: "edge", side }, [threadRef]);
+  const key = targetKey({ kind: "server", threadRef });
+  const open = leavesInCreationOrder(layout.root).some((leaf) => targetKey(leaf.target) === key);
+  // A center drop of an open thread focuses its pane instead of moving it.
+  dropOnPane(router, layout.focusedLeafId, open ? { kind: "center" } : { kind: "edge", side }, [
+    threadRef,
+  ]);
 }
