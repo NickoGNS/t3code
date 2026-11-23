@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { ThreadRouteView } from "../../components/ThreadRouteView";
 import type { ChatComposerHandle } from "../../components/chat/ChatComposer";
@@ -15,8 +15,10 @@ import {
   type LeafGeometry,
   type LeafId,
   type LeafNode,
+  type SplitLayout,
 } from "./layout";
-import { closePane, commitRouteLayout, focusPaneByUser, useSplitViewStore } from "./splitViewStore";
+import { SplitDivider } from "./SplitDivider";
+import { closePane, commitLayout, focusPaneByUser, useSplitViewStore } from "./splitViewStore";
 import "./splitView.css";
 
 /**
@@ -38,17 +40,21 @@ export function ThreadSplitView({
   const layout = target === null ? stored : applyRouteEvent(stored, target);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes the route-applied layout back to the persisted store before any input acts on the stale copy
   useLayoutEffect(() => {
-    if (layout !== null && layout !== stored) commitRouteLayout(layout);
+    if (layout !== null && layout !== stored) commitLayout(layout);
   }, [layout, stored]);
   // Focus moves on pointerup, not pointerdown: marking the old pane unavailable mid-press would
   // let workspace focus recovery pull the caret into the new pane and end a text selection.
   const pressedLeaf = useRef<LeafId | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [preview, setPreview] = useState<SplitLayout | null>(null);
   if (layout === null) return null;
-  const leaves = leavesInCreationOrder(layout.root);
+  const shown = preview ?? layout;
+  const leaves = leavesInCreationOrder(shown.root);
   const split = leaves.length > 1;
-  const geometry = layoutGeometry(layout.root);
+  const geometry = layoutGeometry(shown.root);
   return (
     <div
+      ref={rootRef}
       data-split-root=""
       data-split={split ? "" : undefined}
       className="relative flex h-svh w-full min-w-0 flex-1 md:h-dvh"
@@ -76,6 +82,18 @@ export function ThreadSplitView({
           />
         );
       })}
+      {split && !background
+        ? geometry.dividers.map((divider) => (
+            <SplitDivider
+              key={`${divider.splitId}:${divider.index}`}
+              divider={divider}
+              layout={layout}
+              rootRef={rootRef}
+              onPreview={setPreview}
+              onCommit={commitLayout}
+            />
+          ))
+        : null}
     </div>
   );
 }

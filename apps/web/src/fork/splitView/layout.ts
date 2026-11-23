@@ -95,7 +95,7 @@ export interface LayoutGeometry {
 
 /** Each pane holds full thread streams, a right panel and up to 10 pooled terminals. */
 export const MAX_PANES = 8;
-const MIN_PANE_PX = { width: 320, height: 220 } as const;
+export const MIN_PANE_PX = { width: 320, height: 220 } as const;
 const EDGE_BAND = 0.25;
 const ALL_SIDES: ReadonlySet<Side> = new Set(["left", "right", "top", "bottom"]);
 
