@@ -1,8 +1,24 @@
+import type { AnyRouter } from "@tanstack/react-router";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage } from "../../lib/storage";
-import { parseSplitLayout, withoutDraftLeaves, type SplitLayout } from "./layout";
+import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
+import {
+  buildDraftThreadRouteParams,
+  buildThreadRouteParams,
+  type ThreadRouteTarget,
+} from "../../threadRoutes";
+import {
+  closeLeaf,
+  focusLeaf,
+  focusedTarget,
+  parseSplitLayout,
+  targetKey,
+  withoutDraftLeaves,
+  type LeafId,
+  type SplitLayout,
+} from "./layout";
 
 interface SplitViewState {
   readonly layout: SplitLayout | null;
@@ -36,4 +52,44 @@ export function useSplitViewActive(): boolean {
 
 export function commitRouteLayout(layout: SplitLayout): void {
   useSplitViewStore.setState({ layout });
+}
+
+function navigateTo(router: AnyRouter, target: ThreadRouteTarget, replace: boolean) {
+  void (target.kind === "server"
+    ? router.navigate({
+        to: "/$environmentId/$threadId",
+        params: buildThreadRouteParams(target.threadRef),
+        replace,
+      })
+    : router.navigate({
+        to: "/draft/$draftId",
+        params: buildDraftThreadRouteParams(target.draftId),
+        replace,
+      }));
+}
+
+/** Store first, route second: the route event that follows finds its pane already focused. */
+function commit(router: AnyRouter, next: SplitLayout, replace: boolean) {
+  const previous = useSplitViewStore.getState().layout;
+  useSplitViewStore.setState({ layout: next });
+  if (previous === null || targetKey(focusedTarget(previous)) !== targetKey(focusedTarget(next))) {
+    navigateTo(router, focusedTarget(next), replace);
+  }
+}
+
+/** The pointer or caret is already where the user wants it, so this never moves DOM focus. */
+export function focusPaneByUser(router: AnyRouter, leafId: LeafId): void {
+  const layout = useSplitViewStore.getState().layout;
+  if (layout === null) return;
+  const next = focusLeaf(layout, leafId);
+  if (next !== layout) commit(router, next, true);
+}
+
+export function closePane(router: AnyRouter, leafId: LeafId): void {
+  const layout = useSplitViewStore.getState().layout;
+  if (layout === null) return;
+  const next = closeLeaf(layout, leafId);
+  if (next === layout) return;
+  commit(router, next, true);
+  if (next.focusedLeafId !== layout.focusedLeafId) requestWorkspaceFocus({ area: "composer" });
 }
