@@ -1,9 +1,14 @@
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage } from "../../lib/storage";
+import { resolveThreadOpenRoute } from "../../lib/sideChatPane";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
+import { rightPanelHostRef } from "../../rightPanelStore";
+import { readThreadShell } from "../../state/entities";
 import {
   buildDraftThreadRouteParams,
   buildThreadRouteParams,
@@ -11,12 +16,14 @@ import {
 } from "../../threadRoutes";
 import {
   closeLeaf,
+  dropTargets,
   focusLeaf,
   focusedTarget,
   parseSplitLayout,
   targetKey,
   withoutDraftLeaves,
   type LeafId,
+  type PaneDrop,
   type SplitLayout,
 } from "./layout";
 
@@ -92,4 +99,34 @@ export function closePane(router: AnyRouter, leafId: LeafId): void {
   if (next === layout) return;
   commit(router, next, true);
   if (next.focusedLeafId !== layout.focusedLeafId) requestWorkspaceFocus({ area: "composer" });
+}
+
+/** A side chat shown in a panel stays there; it never opens as a peer pane. */
+export function isOpenAsSideChat(ref: ScopedThreadRef): boolean {
+  return scopedThreadKey(rightPanelHostRef(ref)) !== scopedThreadKey(ref);
+}
+
+/** A thread drag ended on a pane, or "Open in split" chose one. */
+export function dropOnPane(
+  router: AnyRouter,
+  leafId: LeafId,
+  drop: PaneDrop,
+  refs: readonly ScopedThreadRef[],
+): void {
+  const layout = useSplitViewStore.getState().layout;
+  if (layout === null) return;
+  const targets = refs
+    .filter((ref) => !isOpenAsSideChat(ref))
+    .map((ref) => {
+      const threadRef = scopeThreadRef(ref.environmentId, ref.threadId);
+      // A side chat thread opens as its parent's panel tab, so the parent takes the pane.
+      return {
+        kind: "server" as const,
+        threadRef: resolveThreadOpenRoute(threadRef, readThreadShell(threadRef)),
+      };
+    });
+  const next = dropTargets(layout, leafId, drop, targets);
+  if (next === layout) return;
+  commit(router, next, false);
+  requestWorkspaceFocus({ area: "composer" });
 }

@@ -9,6 +9,7 @@ import { Button } from "../../components/ui/button";
 import { ComposerHandleContext, useComposerHandleContext } from "../../composerHandleContext";
 import type { ThreadRouteTarget } from "../../threadRoutes";
 import {
+  MAX_PANES,
   applyRouteEvent,
   layoutGeometry,
   leavesInCreationOrder,
@@ -18,6 +19,7 @@ import {
   type SplitLayout,
 } from "./layout";
 import { SplitDivider } from "./SplitDivider";
+import { SplitDropOverlay } from "./SplitDropOverlay";
 import { closePane, commitLayout, focusPaneByUser, useSplitViewStore } from "./splitViewStore";
 import "./splitView.css";
 
@@ -94,6 +96,9 @@ export function ThreadSplitView({
             />
           ))
         : null}
+      {background ? null : (
+        <SplitDropOverlay rootRef={rootRef} canSplit={leaves.length < MAX_PANES} />
+      )}
     </div>
   );
 }
