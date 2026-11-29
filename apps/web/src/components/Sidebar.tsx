@@ -184,6 +184,14 @@ import {
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
 import {
+  OPEN_IN_SPLIT_MENU_ID,
+  openDraftInSplit,
+  openThreadInSplit,
+  showDraftWithOpenInSplit,
+  showWithOpenInSplit,
+} from "../fork/splitView/openInSplit";
+import { draftDropRefFromDragId } from "../fork/splitView/splitViewStore";
+import {
   applySidebarThreadDrop,
   filterSidebarV2VisibleThreads,
   groupSidebarThreadsByProject,
@@ -1827,6 +1835,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const contextDragThreads = (): ReadonlyArray<ScopedThreadRef> => {
     const key = contextDragKeyRef.current;
     if (key === null) return [];
+    const draft = draftDropRefFromDragId(key);
+    if (draft !== null) return [draft];
     const selected = useThreadSelectionStore.getState().selectedThreadKeys;
     const keys = selected.has(key) ? [...selected] : [key];
     return keys.flatMap((candidate) => {
@@ -1859,7 +1869,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     restoreDragScroll();
     const threads = contextDragThreads();
     const threadRef = parseScopedThreadKey(contextDragKeyRef.current ?? "");
-    const title = (threadRef && readThreadShell(threadRef)?.title.trim()) || gt("Thread");
+    const title =
+      (draftDropRefFromDragId(contextDragKeyRef.current ?? "") !== null && gt("Unsent draft")) ||
+      (threadRef && readThreadShell(threadRef)?.title.trim()) ||
+      gt("Thread");
     moveThreadContextDragGhost(point, { title, count: threads.length });
     return true;
   };
@@ -2668,7 +2681,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           session.worktreePath ??
           projectByKey.get(`${session.environmentId}:${session.projectId}`)?.workspaceRoot;
         const clicked = await settlePromise(() =>
-          api.contextMenu.show(
+          showDraftWithOpenInSplit(api, draftId)(
             buildDraftActionMenuItems({
               hasPath: Boolean(workspacePath),
               hasBranch: Boolean(session.branch),
@@ -2680,6 +2693,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         if (clicked._tag === "Failure") return;
         switch (clicked.value) {
+          case OPEN_IN_SPLIT_MENU_ID:
+            openDraftInSplit(router, draftId);
+            return;
           case "project-settings":
             if (projectGroup)
               openProjectSettings(projectGroup, {
@@ -2756,7 +2772,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ),
           ) ?? null;
         const clicked = await settlePromise(() =>
-          api.contextMenu.show(
+          showWithOpenInSplit(api, threadRef)(
             buildThreadActionMenuItems({
               canOperate: readEnvironmentScope(
                 threadRef.environmentId,
@@ -2799,6 +2815,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ),
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
+        if (clicked.value === OPEN_IN_SPLIT_MENU_ID) return openThreadInSplit(router, threadRef);
         if (
           threadActionRequiresOperate(clicked.value) &&
           !checkThreadOperations([thread], isThreadTriageAction(clicked.value))
